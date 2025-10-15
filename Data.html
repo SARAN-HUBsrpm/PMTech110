@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PMTech110 - Data Sync</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <style>
+        .smooth-scroll {
+            scroll-behavior: smooth;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-b from-red-600 to-black text-white min-h-screen flex flex-col smooth-scroll">
+    <nav class="bg-gradient-to-r from-red-600 to-black shadow-lg p-4">
+        <ul class="flex justify-center space-x-6">
+            <li><a href="Home.html" class="text-white font-bold text-lg hover:text-red-300 transition duration-300">หน้าหลัก</a></li>
+            <li><a href="LW.html" class="text-white font-bold text-lg hover:text-red-300 transition duration-300">งานล่าสุด</a></li>
+            <li><a href="Announce.html" class="text-white font-bold text-lg hover:text-red-300 transition duration-300">ประกาศ</a></li>
+            <li><a href="Contact.html" class="text-white font-bold text-lg hover:text-red-300 transition duration-300">ผู้จัดทำ</a></li>
+            <li><a href="About.html" class="text-white font-bold text-lg hover:text-red-300 transition duration-300">แอดมิน</a></li>
+        </ul>
+    </nav>
+    <div class="flex-1 p-6">
+        <div class="max-w-4xl mx-auto">
+            <h1 class="text-3xl font-bold mb-6 text-center">ข้อมูลการซิงค์ (Data Sync)</h1>
+            <p class="mb-4 text-lg">หน้าเพจนี้แสดงข้อมูลการตั้งค่า Firebase สำหรับซิงค์ข้อมูลแบบเรียลไทม์ (Chat, ประกาศ, งานล่าสุด) ระหว่างเครื่องต่าง ๆ เมื่ออัปโหลดไฟล์ขึ้นโฮสต์ (เช่น GitHub Pages, Netlify) ต้องตั้งค่า Firebase Project ก่อน</p>
+            
+            <div class="bg-gray-800 rounded-lg p-6 mb-6">
+                <h2 class="text-xl font-bold mb-2">ขั้นตอนการตั้งค่า Firebase</h2>
+                <ol class="space-y-2 text-sm">
+                    <li>ไปที่ <a href="https://console.firebase.google.com/" target="_blank" class="text-blue-400 hover:underline">Firebase Console</a> สร้าง Project ใหม่ชื่อ "PMTech110"</li>
+                    <li>เปิดใช้งาน Realtime Database (หรือ Firestore ถ้าต้องการ)</li>
+                    <li>ไปที่ Project Settings > General > Your apps > เพิ่ม Web App ชื่อ "PMTech110-Web"</li>
+                    <li>คัดลอก config object (firebaseConfig) และแทนที่ในโค้ดด้านล่าง</li>
+                    <li>ตั้งค่า Authentication ถ้าต้องการ (แต่ใช้ localStorage สำหรับ login ง่าย ๆ)</li>
+                    <li>สำหรับ Realtime Database: ตั้ง Rules เป็น public สำหรับ demo (test mode)</li>
+                </ol>
+            </div>
+
+            <div class="bg-gray-800 rounded-lg p-6 mb-6">
+                <h2 class="text-xl font-bold mb-2">Firebase Config (แทนที่ด้วยของคุณ)</h2>
+                <pre class="bg-gray-900 p-4 rounded text-sm overflow-x-auto">
+<script>
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "your-project.firebaseapp.com",
+  databaseURL: "https://your-project-default-rtdb.firebaseio.com/",
+  projectId: "your-project",
+  storageBucket: "your-project.appspot.com",
+  messagingSenderId: "123456789",
+  appId: "your-app-id"
+};
+</script>
+                </pre>
+                <p class="text-sm mt-2">เพิ่ม script นี้ใน <code>&lt;head&gt;</code> ของไฟล์ Home.html, Announce.html, LW.html</p>
+            </div>
+
+            <div class="bg-gray-800 rounded-lg p-6 mb-6">
+                <h2 class="text-xl font-bold mb-2">การทำงาน</h2>
+                <ul class="space-y-2 text-sm">
+                    <li><strong>Chat (ใน Home.html):</strong> เก็บใน path <code>/chat/messages</code> ใช้ onValue listener เพื่ออัปเดตเรียลไทม์</li>
+                    <li><strong>ประกาศ (Announce.html & Home.html):</strong> เก็บใน path <code>/announcements</code> อัปเดตและโหลดจาก DB</li>
+                    <li><strong>งานล่าสุด (LW.html):</strong> เก็บใน path <code>/assignments</code> เหมือนกัน</li>
+                    <li>ทุกการเปลี่ยนแปลง (เพิ่ม/แก้/ลบ) จะ sync ทันทีผ่าน Firebase</li>
+                    <li>Login ยังใช้ localStorage แต่ isAdmin ตรวจจากรหัสผู้ใช้</li>
+                </ul>
+            </div>
+
+            <div class="bg-gray-800 rounded-lg p-6">
+                <h2 class="text-xl font-bold mb-2">ตัวอย่างโค้ด Integration (สำหรับ Home.html Chat)</h2>
+                <pre class="bg-gray-900 p-4 rounded text-sm overflow-x-auto">
+&lt;script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js">&lt;/script>
+&lt;script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js">&lt;/script>
+
+&lt;script>
+import { initializeApp } from 'firebase/app';
+import { getDatabase, ref, onValue, push, set } from 'firebase/database';
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+// Load Chat
+const messagesRef = ref(db, 'chat/messages');
+onValue(messagesRef, (snapshot) => {
+  const data = snapshot.val();
+  // Render messages from data
+  renderChatMessages(Object.values(data || {}));
+});
+
+// Send Message
+function sendMessage() {
+  const text = chatInput.value.trim();
+  if (text) {
+    push(messagesRef, {
+      sender: currentUserCode,
+      text,
+      timestamp: new Date().toLocaleString('th-TH'),
+      isAdmin: isAdmin
+    });
+    chatInput.value = '';
+  }
+}
+&lt;/script>
+                </pre>
+                <p class="text-sm mt-2">ทำเหมือนกันสำหรับ announcements (/announcements) และ assignments (/assignments). ใช้ push() สำหรับเพิ่ม, set() สำหรับแก้/ลบ</p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

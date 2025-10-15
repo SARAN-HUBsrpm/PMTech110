@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PMTech110</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <style>
+        .smooth-scroll {
+            scroll-behavior: smooth;
+        }
+        #main-content {
+            height: calc(100vh - 200px); /* Adjust based on nav and bottom height */
+            overflow: hidden;
+        }
+        #shortcuts-container {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+        }
+        #chat-container, #announcements-container {
+            height: 100%;
+            overflow-y: auto;
+        }
+        #chat-input-container {
+            position: sticky;
+            bottom: 0;
+            background: #1f2937;
+            z-index: 20;
+        }
+        /* Decoration for TM images */
+        .tm-image {
+            filter: sepia(0.2) contrast(1.1) brightness(1.05);
+            border: 3px solid #ef4444;
+            box-shadow: 0 10px 25px rgba(239, 68, 68, 0.3);
+            transition: all 0.3s ease;
+        }
+        .tm-image:hover {
+            filter: sepia(0) contrast(1.2) brightness(1.1);
+            transform: scale(1.05);
+            box-shadow: 0 15px 35px rgba(239, 68, 68, 0.5);
+            border-color: #dc2626;
+        }
+        /* Decoration for timetable image */
+        .timetable-image {
+            filter: grayscale(0.1) contrast(1.05);
+            border: 3px solid #3b82f6;
+            box-shadow: 0 10px 25px rgba(59, 130, 246, 0.3);
+            transition: all 0.3s ease;
+        }
+        .timetable-image:hover {
+            filter: grayscale(0) contrast(1.1);
+            transform: scale(1.02);
+            box-shadow: 0 15px 35px rgba(59, 130, 246, 0.5);
+            border-color: #2563eb;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-b from-red-600 to-black text-white min-h-screen flex flex-col smooth-scroll">
+    <nav class="bg-gradient-to-r from-red-600 to-black shadow-lg p-4 flex justify-between items-center">
+        <div class="flex-1"></div>
+        <ul class="flex space-x-6">
+            <li><a href="Home.html" class="text-white font-bold text-lg hover:text-red-300 transition duration-300">หน้าหลัก</a></li>
+            <li><a href="LW.html" class="text-white font-bold text-lg hover:text-red-300 transition duration-300">งานล่าสุด</a></li>
+            <li><a href="Announce.html" class="text-white font-bold text-lg hover:text-red-300 transition duration-300">ประกาศ</a></li>
+            <li><a href="Contact.html" class="text-white font-bold text-lg hover:text-red-300 transition duration-300">ผู้จัดทำ</a></li>
+            <li><a href="About.html" class="text-white font-bold text-lg hover:text-red-300 transition duration-300">แอดมิน</a></li>
+        </ul>
+        <div id="profile" class="flex items-center space-x-2 ml-4 cursor-pointer" onclick="openProfileModal()">
+            <img id="profilePicNav" src="" alt="Profile Picture" class="w-8 h-8 rounded-full object-cover bg-gray-600" style="display: none;">
+            <span id="userName" class="text-white font-bold text-sm"></span>
+            <button onclick="event.stopPropagation(); logout()" class="bg-red-500 hover:bg-red-400 text-white px-3 py-1 rounded text-sm ml-2">ออกจากระบบ</button>
+        </div>
+    </nav>
+    <div id="main-content" class="flex">
+        <div id="chat-container" class="w-64 mr-4 flex flex-col">
+            <div class="bg-gray-800 rounded-xl shadow-lg flex flex-col border border-gray-600 hover:border-red-500 transition duration-300">
+                <h2 class="text-lg font-bold p-3 border-b border-gray-600 bg-gray-700 rounded-t-xl">แชทห้องเรียน</h2>
+                <div id="chatMessages" class="flex-1 p-3 overflow-y-auto space-y-2 bg-gray-900"></div>
+                <div id="chat-input-container" class="p-3 border-t border-gray-600 bg-gray-800 rounded-b-xl">
+                    <textarea id="chatInput" placeholder="พิมพ์ข้อความ..." class="w-full p-2 bg-gray-700 rounded-lg text-white focus:outline-none focus:border-red-500 resize-vertical" rows="3"></textarea>
+                    <button onclick="sendMessage()" class="mt-2 w-full bg-red-500 hover:bg-red-400 text-white font-bold py-2 rounded-lg transition duration-300 shadow-md">ส่ง</button>
+                </div>
+            </div>
+        </div>
+        <div id="gallery-container" class="flex-1 p-6 overflow-y-auto">
+            <!-- Timetable Section -->
+            <div class="mb-8 text-center">
+                <h2 class="text-2xl font-bold mb-4 text-blue-300">ตารางเรียน</h2>
+                <img id="timetableImage" src="images/TT1.jpg" alt="ตารางเรียน" class="timetable-image max-w-md rounded-lg shadow-lg cursor-pointer hover:opacity-80 transition duration-300 mx-auto" onclick="openImageModal('images/TT1.jpg')">
+            </div>
+            <h3 class="text-3xl font-bold mb-6 text-center text-red-300">ภาพรวม</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
+                <div class="text-center">
+                    <img src="images/TM1.jpg" alt="TM1" class="tm-image w-full max-h-64 object-cover rounded-xl mx-auto cursor-pointer" onclick="openImageModal('images/TM1.jpg')">
+                    <p class="mt-2 font-semibold"></p>
+                </div>
+                <div class="text-center">
+                    <img src="images/TM2.jpg" alt="TM2" class="tm-image w-full max-h-64 object-cover rounded-xl mx-auto cursor-pointer" onclick="openImageModal('images/TM2.jpg')">
+                    <p class="mt-2 font-semibold"></p>
+                </div>
+                <div class="text-center">
+                    <img src="images/TM3.jpg" alt="TM3" class="tm-image w-full max-h-64 object-cover rounded-xl mx-auto cursor-pointer" onclick="openImageModal('images/TM3.jpg')">
+                    <p class="mt-2 font-semibold"></p>
+                </div>
+                <div class="text-center">
+                    <img src="images/TM4.jpg" alt="TM4" class="tm-image w-full max-h-64 object-cover rounded-xl mx-auto cursor-pointer" onclick="openImageModal('images/TM4.jpg')">
+                    <p class="mt-2 font-semibold"></p>
+                </div>
+                <div class="text-center">
+                    <img src="images/TM5.jpg" alt="TM5" class="tm-image w-full max-h-64 object-cover rounded-xl mx-auto cursor-pointer" onclick="openImageModal('images/TM5.jpg')">
+                    <p class="mt-2 font-semibold"></p>
+                </div>
+                <div class="text-center">
+                    <img src="images/TM6.png" alt="TM6" class="tm-image w-full max-h-64 object-cover rounded-xl mx-auto cursor-pointer" onclick="openImageModal('images/TM6.jpg')">
+                    <p class="mt-2 font-semibold"></p>
+                </div>
+            </div>
+        </div>
+        <div id="announcements-container" class="w-64 ml-4 flex flex-col">
+            <div id="announcementsList" class="space-y-3 mb-4"></div>
+            <div id="adminPanel" class="space-y-3" style="display: none;">
+                <h2 class="text-lg font-bold p-3 bg-gray-700 rounded-xl shadow-md border border-gray-600 hover:border-red-500 transition duration-300">เพิ่ม/แก้ไขประกาศ</h2>
+                <textarea id="announcementInput" rows="4" class="w-full p-2 bg-gray-700 rounded-lg border border-gray-600 text-white focus:outline-none focus:border-red-500" placeholder="พิมพ์ประกาศที่นี่..."></textarea>
+                <div class="flex space-x-2">
+                    <button id="postButton" onclick="saveAnnouncement(false)" class="flex-1 bg-red-500 hover:bg-red-400 text-white font-bold py-2 rounded-lg transition duration-300 shadow-md">เพิ่มประกาศใหม่</button>
+                    <button id="updateButton" onclick="saveAnnouncement(true)" class="flex-1 bg-blue-500 hover:bg-blue-400 text-white font-bold py-2 rounded-lg transition duration-300 shadow-md" style="display: none;">อัปเดตประกาศ</button>
+                    <button onclick="clearForm()" class="flex-1 bg-gray-500 hover:bg-gray-400 text-white font-bold py-2 rounded-lg transition duration-300 shadow-md">ยกเลิก</button>
+                </div>
+            </div>
+            <div class="mt-4 p-3 bg-indigo-900 rounded-xl shadow-md border border-indigo-600 hover:border-indigo-500 transition duration-300">
+                <h3 class="text-sm font-bold mb-2 text-center">ชุมชน Discord</h3>
+                <a href="https://discord.gg/TCj8YURvfQ" target="_blank" class="block w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2 px-4 rounded-lg text-center transition duration-300 mb-2 shadow-md">SF X SSYT</a>
+                <img src="images/SSYT1.png" alt="Contact Image" class="mx-auto mb-6 rounded-lg shadow-xl">
+                <a href="https://discord.gg/c8F3PNrcBv" target="_blank" class="block w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2 px-4 rounded-lg text-center transition duration-300 shadow-md">ลูกเพชร PM-Tech💎</a>
+                <img src="images/PMLOGO.png" alt="Contact Image" class="mx-auto mb-6 rounded-lg shadow-xl">
+                <a href="https://discord.gg/dUQR6S2JA4" target="_blank" class="block w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2 px-4 rounded-lg text-center transition duration-300 shadow-md">PM-Developer-Club</a>
+            </div>
+        </div>
+    </div>
+    <div id="shortcuts-container">
+        <h2 class="text-3xl font-bold mb-6 text-center text-red-300">ปุ่มลัด</h2>
+        <div class="flex justify-center space-x-4">
+            <a href="https://translate.google.com/" target="_blank" class="bg-red-500 hover:bg-red-400 text-white font-bold py-3 px-6 rounded-lg transition duration-300">แปลภาษา</a>
+            <a href="https://classroom.google.com/" target="_blank" class="bg-red-500 hover:bg-red-400 text-white font-bold py-3 px-6 rounded-lg transition duration-300">Classroom</a>
+            <a href="https://grok.x.ai/" target="_blank" class="bg-red-500 hover:bg-red-400 text-white font-bold py-3 px-6 rounded-lg transition duration-300">Grok</a>
+            <a href="https://lullar-de-3.appspot.com/" target="_blank" class="bg-red-500 hover:bg-red-400 text-white font-bold py-3 px-6 rounded-lg transition duration-300">De=กำ</a>
+            <a href="https://github.com/" target="_blank" class="bg-red-500 hover:bg-red-400 text-white font-bold py-3 px-6 rounded-lg transition duration-300">GitHub</a>
+            <a href="https://pm-tech.sisacloud.com/index.php" target="_blank" class="bg-red-500 hover:bg-red-400 text-white font-bold py-3 px-6 rounded-lg transition duration-300">SISA-PMTech</a>
+        </div>
+    </div>
+
+    <!-- Modal for expanded image -->
+    <div id="imageModal" class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 hidden">
+        <div class="relative max-w-4xl max-h-full p-4">
+            <button onclick="closeModal()" class="absolute -top-4 -right-4 bg-red-500 hover:bg-red-400 text-white rounded-full w-10 h-10 flex items-center justify-center text-xl font-bold z-10">×</button>
+            <img id="modalImage" src="" alt="ภาพขยาย" class="max-w-full max-h-screen rounded-lg shadow-2xl">
+        </div>
+    </div>
+
+    <!-- Profile Modal -->
+    <div id="profileModal" class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 hidden">
+        <div class="bg-gray-800 rounded-lg p-6 max-w-md w-full mx-4">
+            <h2 class="text-2xl font-bold mb-4 text-center">โปรไฟล์</h2>
+            <div class="text-center mb-4">
+                <img id="profilePicModal" src="" alt="Profile Picture" class="w-32 h-32 rounded-full object-cover mx-auto mb-4 bg-gray-600" style="display: none;">
+                <input type="file" id="profilePicUpload" accept="image/*" class="hidden" onchange="uploadProfilePic(event)">
+                <button onclick="document.getElementById('profilePicUpload').click()" class="bg-blue-500 hover:bg-blue-400 text-white px-4 py-2 rounded">อัปโหลดรูปโปรไฟล์</button>
+            </div>
+            <div class="space-y-2 mb-4">
+                <p><strong>ชื่อ:</strong> <span id="modalUserName"></span></p>
+                <p><strong>รหัสนักศึกษา:</strong> <span id="modalUserCode"></span></p>
+                <p><strong>สถานะ:</strong> <span id="modalIsAdmin"></span></p>
+            </div>
+            <button onclick="closeProfileModal()" class="w-full bg-gray-500 hover:bg-gray-400 text-white py-2 rounded">ปิด</button>
+        </div>
+    </div>
+
+    <script>
+        const userData = {
+            'PM101PIN249': { name: 'นาย ชยภัทร อาทรสิริรัตน์', studentId: '681110249' },
+            'PM101PIN225': { name: 'นางสาว ฐานุตรา หนูนิล', studentId: '681110225' },
+            'PM101PIN159': { name: 'นาย ณัฐวุฒิ สุขเรือง', studentId: '681110159' },
+            'PM101PIN040': { name: 'นาย ธนกฤต อ่อนทรชุน', studentId: '681110040' },
+            'PM101PIN170': { name: 'นาย ธนภัทร นาควิจิตร', studentId: '681110170' },
+            'PM101PIN293': { name: 'นาย ธนศักดิ์ โชคเจริญ', studentId: '681110293' },
+            'PM101PIN142': { name: 'นาย ธีรเชษฐ์ เดชพรม', studentId: '681110142' },
+            'PM101PIN201': { name: 'นาย นพคุณ บุญส่ง', studentId: '681110201' },
+            'PM101PIN187': { name: 'นาย นราวิชญ์ สังข์หร่าย', studentId: '681110187' },
+            'PM101PIN218': { name: 'นาย พิริยะ ปุ่มไม้', studentId: '681110218' },
+            'PM101PIN338': { name: 'นาย พีรพัฒน์ ชูนวลศรี', studentId: '681110338' },
+            'PM101PIN035': { name: 'นาย ภัทรดนัย พจนากรรักษ์', studentId: '681110035' },
+            'PM101PIN168': { name: 'นาย ภาดา ชูเนตร', studentId: '681110168' },
+            'PM101PIN089': { name: 'นางสาว รชพร รัตนแสงสุดา', studentId: '681110089' },
+            'PM101PIN130': { name: 'นาย วีรศักดิ์ สุนเสน', studentId: '681110130' },
+            'PM101PIN046': { name: 'นาย วุฒิชัย พลธร', studentId: '681110046' },
+            'PM101PIN047': { name: 'นาย ศรัณย์ พรมมา', studentId: '681110047' }
+        };
+
+        const currentUserCode = localStorage.getItem('currentUserCode');
+        const userNameElement = document.getElementById('userName');
+        const profilePicNav = document.getElementById('profilePicNav');
+        const modalUserName = document.getElementById('modalUserName');
+        const modalUserCode = document.getElementById('modalUserCode');
+        const modalIsAdmin = document.getElementById('modalIsAdmin');
+        const profilePicModal = document.getElementById('profilePicModal');
+
+        if (currentUserCode && userData[currentUserCode]) {
+            const user = userData[currentUserCode];
+            let isAdminUser = localStorage.getItem('isAdmin') === 'true';
+            if (['PM101PIN225', 'PM101PIN159'].includes(currentUserCode)) {
+                isAdminUser = true;
+                localStorage.setItem('isAdmin', 'true');
+            }
+            userNameElement.textContent = isAdminUser ? `[Admin] ${user.name}` : user.name;
+            modalUserName.textContent = user.name;
+            modalUserCode.textContent = user.studentId;
+            modalIsAdmin.textContent = isAdminUser ? 'แอดมิน' : 'นักศึกษา';
+
+            // Load profile picture
+            const profilePicData = localStorage.getItem(`profilePic_${currentUserCode}`);
+            if (profilePicData) {
+                profilePicNav.src = profilePicData;
+                profilePicNav.style.display = 'block';
+                profilePicModal.src = profilePicData;
+                profilePicModal.style.display = 'block';
+            }
+        } else {
+            window.location.href = 'index.html';
+        }
+
+        // Logout function
+        function logout() {
+            if (confirm('คุณต้องการออกจากระบบหรือไม่?')) {
+                localStorage.removeItem('currentUserCode');
+                localStorage.removeItem('isAdmin');
+                window.location.href = 'index.html';
+            }
+        }
+
+        // Profile Modal functions
+        function openProfileModal() {
+            document.getElementById('profileModal').classList.remove('hidden');
+        }
+
+        function closeProfileModal() {
+            document.getElementById('profileModal').classList.add('hidden');
+        }
+
+        function uploadProfilePic(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const profilePicData = e.target.result;
+                    localStorage.setItem(`profilePic_${currentUserCode}`, profilePicData);
+                    profilePicNav.src = profilePicData;
+                    profilePicNav.style.display = 'block';
+                    profilePicModal.src = profilePicData;
+                    profilePicModal.style.display = 'block';
+                    alert('อัปโหลดรูปโปรไฟล์สำเร็จ!');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // Chat functionality
+        const chatMessages = document.getElementById('chatMessages');
+        const chatInput = document.getElementById('chatInput');
+        const currentUser = userData[currentUserCode];
+        let isAdmin = localStorage.getItem('isAdmin') === 'true';
+        if (['PM101PIN225', 'PM101PIN159'].includes(currentUserCode)) {
+            isAdmin = true;
+        }
+
+        chatInput.addEventListener('keydown', function(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage();
+            }
+        });
+
+        function loadChat() {
+            const saved = localStorage.getItem('chatMessages');
+            if (saved) {
+                let messages = JSON.parse(saved);
+                // Limit to last 20 messages
+                if (messages.length > 20) {
+                    messages = messages.slice(-20);
+                    localStorage.setItem('chatMessages', JSON.stringify(messages));
+                }
+                renderChatMessages(messages);
+            } else {
+                renderChatMessages([]);
+            }
+        }
+
+        function renderChatMessages(messages) {
+            let html = '';
+            messages.forEach(msg => {
+                const senderName = msg.isAdmin ? `[Admin] ${userData[msg.sender].name}` : userData[msg.sender].name;
+                html += `
+                    <div class="bg-gray-700 p-2 rounded-lg shadow-sm">
+                        <strong>${senderName}:</strong> ${msg.text}
+                        <br><small class="text-gray-400">${msg.timestamp}</small>
+                    </div>
+                `;
+            });
+            chatMessages.innerHTML = html;
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function sendMessage() {
+            const text = chatInput.value.trim();
+            if (!text) return;
+
+            const timestamp = new Date().toLocaleString('th-TH');
+            const message = {
+                id: Date.now().toString(),
+                sender: currentUserCode,
+                text,
+                timestamp,
+                isAdmin: isAdmin
+            };
+
+            let messages = JSON.parse(localStorage.getItem('chatMessages') || '[]');
+            messages.push(message);
+            // Limit to 20 messages
+            if (messages.length > 20) {
+                messages.shift();
+            }
+            localStorage.setItem('chatMessages', JSON.stringify(messages));
+            renderChatMessages(messages);
+            chatInput.value = '';
+        }
+
+        // Announcement functionality
+        const adminPanel = document.getElementById('adminPanel');
+        const announcementsList = document.getElementById('announcementsList');
+        const announcementInput = document.getElementById('announcementInput');
+        const postButton = document.getElementById('postButton');
+        const updateButton = document.getElementById('updateButton');
+
+        let editingId = null;
+        let announcements = [];
+
+        if (isAdmin) {
+            adminPanel.style.display = 'block';
+        }
+
+        function loadAnnouncements() {
+            const saved = localStorage.getItem('announcements');
+            if (saved) {
+                announcements = JSON.parse(saved);
+                announcements.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+                renderAnnouncements();
+            } else {
+                announcements = [];
+                renderAnnouncements();
+            }
+        }
+
+        function renderAnnouncements() {
+            if (announcements.length === 0) {
+                announcementsList.innerHTML = '<p class="text-center text-gray-400">ไม่มีประกาศ</p>';
+                return;
+            }
+
+            let html = '';
+            announcements.forEach(ann => {
+                html += `
+                    <div class="bg-gray-800 rounded-lg p-3 shadow-md border border-gray-600 hover:border-red-500 transition duration-300">
+                        <div class="flex justify-between items-start">
+                            <div class="flex-1">
+                                <p class="text-base mb-1">${ann.text}</p>
+                                <p class="text-sm text-gray-400">ประกาศเมื่อ: ${ann.timestamp}</p>
+                            </div>
+                            ${isAdmin ? `
+                                <div class="space-x-2 ml-3">
+                                    <button onclick="editAnnouncement('${ann.id}')" class="bg-blue-500 hover:bg-blue-400 text-white px-2 py-1 rounded text-xs shadow-sm">แก้ไข</button>
+                                    <button onclick="deleteAnnouncement('${ann.id}')" class="bg-red-500 hover:bg-red-400 text-white px-2 py-1 rounded text-xs shadow-sm">ลบ</button>
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            });
+            announcementsList.innerHTML = html;
+        }
+
+        function saveAnnouncement(isUpdate) {
+            const text = announcementInput.value.trim();
+            if (!text) {
+                alert('กรุณาพิมพ์ประกาศ');
+                return;
+            }
+
+            const timestamp = new Date().toLocaleString('th-TH');
+            if (isUpdate && editingId) {
+                const index = announcements.findIndex(a => a.id === editingId);
+                if (index !== -1) {
+                    announcements[index] = { ...announcements[index], text, timestamp };
+                    localStorage.setItem('announcements', JSON.stringify(announcements));
+                    loadAnnouncements();
+                    clearForm();
+                    alert('อัปเดตประกาศแล้ว!');
+                }
+            } else {
+                const newAnn = {
+                    id: Date.now().toString(),
+                    text,
+                    timestamp
+                };
+                announcements.unshift(newAnn);
+                localStorage.setItem('announcements', JSON.stringify(announcements));
+                loadAnnouncements();
+                clearForm();
+                alert('เพิ่มประกาศแล้ว!');
+            }
+        }
+
+        function editAnnouncement(id) {
+            const ann = announcements.find(a => a.id === id);
+            if (ann) {
+                editingId = id;
+                announcementInput.value = ann.text;
+                postButton.style.display = 'none';
+                updateButton.style.display = 'inline-block';
+                announcementInput.focus();
+            }
+        }
+
+        function deleteAnnouncement(id) {
+            if (confirm('คุณแน่ใจหรือไม่ที่จะลบประกาศนี้?')) {
+                announcements = announcements.filter(a => a.id !== id);
+                localStorage.setItem('announcements', JSON.stringify(announcements));
+                loadAnnouncements();
+                alert('ลบประกาศแล้ว!');
+            }
+        }
+
+        function clearForm() {
+            editingId = null;
+            announcementInput.value = '';
+            postButton.style.display = 'inline-block';
+            updateButton.style.display = 'none';
+        }
+
+        loadAnnouncements();
+
+        // Image Modal functionality
+        const imageModal = document.getElementById('imageModal');
+        const modalImage = document.getElementById('modalImage');
+
+        function openImageModal(src) {
+            modalImage.src = src;
+            imageModal.classList.remove('hidden');
+        }
+
+        function closeModal() {
+            imageModal.classList.add('hidden');
+        }
+
+        imageModal.addEventListener('click', function(e) {
+            if (e.target === imageModal) {
+                closeModal();
+            }
+        });
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeModal();
+                closeProfileModal();
+            }
+        });
+
+        // Load chat on start
+        loadChat();
+    </script>
+</body>
+</html>

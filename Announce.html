@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ประกาศ</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <style>
+        .smooth-scroll {
+            scroll-behavior: smooth;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-b from-red-600 to-black text-white min-h-screen flex flex-col smooth-scroll">
+    <nav class="bg-gradient-to-r from-red-600 to-black shadow-lg p-4">
+        <ul class="flex justify-center space-x-6">
+            <li><a href="Home.html" class="text-white font-bold text-lg hover:text-red-300 transition duration-300">หน้าหลัก</a></li>
+            <li><a href="LW.html" class="text-white font-bold text-lg hover:text-red-300 transition duration-300">งานล่าสุด</a></li>
+            <li><a href="Announce.html" class="text-white font-bold text-lg hover:text-red-300 transition duration-300">ประกาศ</a></li>
+            <li><a href="Contact.html" class="text-white font-bold text-lg hover:text-red-300 transition duration-300">ผู้จัดทำ</a></li>
+            <li><a href="About.html" class="text-white font-bold text-lg hover:text-red-300 transition duration-300">แอดมิน</a></li>
+        </ul>
+    </nav>
+    <div class="flex-1 p-6">
+        <div id="announcementsList" class="space-y-4 mb-6"></div>
+        <div id="adminPanel" class="space-y-4" style="display: none;">
+            <h2 class="text-2xl font-bold">เพิ่ม/แก้ไขประกาศ</h2>
+            <textarea id="announcementInput" rows="5" class="w-full p-3 bg-gray-700 rounded-lg border border-gray-600 text-white focus:outline-none focus:border-red-500" placeholder="พิมพ์ประกาศที่นี่..."></textarea>
+            <div class="flex space-x-2">
+                <button id="postButton" onclick="saveAnnouncement(false)" class="bg-red-500 hover:bg-red-400 text-white font-bold py-2 px-4 rounded-lg transition duration-300">เพิ่มประกาศใหม่</button>
+                <button id="updateButton" onclick="saveAnnouncement(true)" class="bg-blue-500 hover:bg-blue-400 text-white font-bold py-2 px-4 rounded-lg transition duration-300" style="display: none;">อัปเดตประกาศ</button>
+                <button onclick="clearForm()" class="bg-gray-500 hover:bg-gray-400 text-white font-bold py-2 px-4 rounded-lg transition duration-300">ยกเลิก</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const isAdmin = localStorage.getItem('isAdmin') === 'true';
+        const adminPanel = document.getElementById('adminPanel');
+        const announcementsList = document.getElementById('announcementsList');
+        const announcementInput = document.getElementById('announcementInput');
+        const postButton = document.getElementById('postButton');
+        const updateButton = document.getElementById('updateButton');
+
+        let editingId = null;
+        let announcements = [];
+
+        // แสดง panel สำหรับแอดมิน
+        if (isAdmin) {
+            adminPanel.style.display = 'block';
+        }
+
+        // โหลดประกาศ
+        function loadAnnouncements() {
+            const saved = localStorage.getItem('announcements');
+            if (saved) {
+                announcements = JSON.parse(saved);
+                // เรียงจากใหม่ไปเก่า
+                announcements.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+                renderAnnouncements();
+            } else {
+                announcements = [];
+                renderAnnouncements();
+            }
+        }
+
+        // แสดงรายการประกาศ
+        function renderAnnouncements() {
+            if (announcements.length === 0) {
+                announcementsList.innerHTML = '<p class="text-center text-gray-400">ไม่มีประกาศ</p>';
+                return;
+            }
+
+            let html = '';
+            announcements.forEach(ann => {
+                html += `
+                    <div class="bg-gray-800 rounded-lg p-4">
+                        <div class="flex justify-between items-start">
+                            <div class="flex-1">
+                                <p class="text-lg mb-2">${ann.text}</p>
+                                <p class="text-sm text-gray-400">ประกาศเมื่อ: ${ann.timestamp}</p>
+                            </div>
+                            ${isAdmin ? `
+                                <div class="space-x-2 ml-4">
+                                    <button onclick="editAnnouncement('${ann.id}')" class="bg-blue-500 hover:bg-blue-400 text-white px-3 py-1 rounded text-sm">แก้ไข</button>
+                                    <button onclick="deleteAnnouncement('${ann.id}')" class="bg-red-500 hover:bg-red-400 text-white px-3 py-1 rounded text-sm">ลบ</button>
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            });
+            announcementsList.innerHTML = html;
+        }
+
+        // เพิ่มหรืออัปเดตประกาศ
+        function saveAnnouncement(isUpdate) {
+            const text = announcementInput.value.trim();
+            if (!text) {
+                alert('กรุณาพิมพ์ประกาศ');
+                return;
+            }
+
+            const timestamp = new Date().toLocaleString('th-TH');
+            if (isUpdate && editingId) {
+                // อัปเดต
+                const index = announcements.findIndex(a => a.id === editingId);
+                if (index !== -1) {
+                    announcements[index] = { ...announcements[index], text, timestamp };
+                    localStorage.setItem('announcements', JSON.stringify(announcements));
+                    loadAnnouncements();
+                    clearForm();
+                    alert('อัปเดตประกาศแล้ว!');
+                }
+            } else {
+                // เพิ่มใหม่
+                const newAnn = {
+                    id: Date.now().toString(),
+                    text,
+                    timestamp
+                };
+                announcements.unshift(newAnn); // เพิ่มด้านบน (ใหม่สุด)
+                localStorage.setItem('announcements', JSON.stringify(announcements));
+                loadAnnouncements();
+                clearForm();
+                alert('เพิ่มประกาศแล้ว!');
+            }
+        }
+
+        // แก้ไขประกาศ
+        function editAnnouncement(id) {
+            const ann = announcements.find(a => a.id === id);
+            if (ann) {
+                editingId = id;
+                announcementInput.value = ann.text;
+                postButton.style.display = 'none';
+                updateButton.style.display = 'inline-block';
+                announcementInput.focus();
+            }
+        }
+
+        // ลบประกาศ
+        function deleteAnnouncement(id) {
+            if (confirm('คุณแน่ใจหรือไม่ที่จะลบประกาศนี้?')) {
+                announcements = announcements.filter(a => a.id !== id);
+                localStorage.setItem('announcements', JSON.stringify(announcements));
+                loadAnnouncements();
+                alert('ลบประกาศแล้ว!');
+            }
+        }
+
+        // ล้างฟอร์ม
+        function clearForm() {
+            editingId = null;
+            announcementInput.value = '';
+            postButton.style.display = 'inline-block';
+            updateButton.style.display = 'none';
+        }
+
+        // โหลดตอนเริ่มต้น
+        loadAnnouncements();
+    </script>
+</body>
+</html>

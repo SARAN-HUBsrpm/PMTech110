@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>งานล่าสุด</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <style>
+        .smooth-scroll {
+            scroll-behavior: smooth;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-b from-red-600 to-black text-white min-h-screen flex flex-col smooth-scroll">
+    <nav class="bg-gradient-to-r from-red-600 to-black shadow-lg p-4">
+        <ul class="flex justify-center space-x-6">
+            <li><a href="Home.html" class="text-white font-bold text-lg hover:text-red-300 transition duration-300">หน้าหลัก</a></li>
+            <li><a href="LW.html" class="text-white font-bold text-lg hover:text-red-300 transition duration-300">งานล่าสุด</a></li>
+            <li><a href="Announce.html" class="text-white font-bold text-lg hover:text-red-300 transition duration-300">ประกาศ</a></li>
+            <li><a href="Contact.html" class="text-white font-bold text-lg hover:text-red-300 transition duration-300">ผู้จัดทำ</a></li>
+            <li><a href="About.html" class="text-white font-bold text-lg hover:text-red-300 transition duration-300">แอดมิน</a></li>
+        </ul>
+    </nav>
+    <div class="flex-1 p-6">
+        <div id="assignmentsList" class="space-y-4 mb-6"></div>
+        <div id="adminPanel" class="space-y-4" style="display: none;">
+            <h2 class="text-2xl font-bold">เพิ่ม/แก้ไขงานล่าสุด</h2>
+            <select id="subjectInput" class="w-full p-3 bg-gray-700 rounded-lg border border-gray-600 text-white focus:outline-none focus:border-red-500">
+                <option value="">เลือกวิชา</option>
+                <option value="ภาษาไทย">ภาษาไทย</option>
+                <option value="เขียนโค้ด">เขียนโค้ด</option>
+                <option value="คณิตศาสตร์">คณิตศาสตร์</option>
+                <option value="วิทยาศาสตร์">วิทยาศาสตร์</option>
+                <!-- สามารถเพิ่มวิชาอื่นๆ ได้ -->
+            </select>
+            <textarea id="descriptionInput" rows="4" class="w-full p-3 bg-gray-700 rounded-lg border border-gray-600 text-white focus:outline-none focus:border-red-500" placeholder="อธิบายงาน..."></textarea>
+            <input type="date" id="dueDateInput" class="w-full p-3 bg-gray-700 rounded-lg border border-gray-600 text-white focus:outline-none focus:border-red-500">
+            <div class="flex space-x-2">
+                <button id="postButton" onclick="saveAssignment(false)" class="bg-red-500 hover:bg-red-400 text-white font-bold py-2 px-4 rounded-lg transition duration-300">เพิ่มงานใหม่</button>
+                <button id="updateButton" onclick="saveAssignment(true)" class="bg-blue-500 hover:bg-blue-400 text-white font-bold py-2 px-4 rounded-lg transition duration-300" style="display: none;">อัปเดตงาน</button>
+                <button onclick="clearForm()" class="bg-gray-500 hover:bg-gray-400 text-white font-bold py-2 px-4 rounded-lg transition duration-300">ยกเลิก</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const isAdmin = localStorage.getItem('isAdmin') === 'true';
+        const adminPanel = document.getElementById('adminPanel');
+        const assignmentsList = document.getElementById('assignmentsList');
+        const subjectInput = document.getElementById('subjectInput');
+        const descriptionInput = document.getElementById('descriptionInput');
+        const dueDateInput = document.getElementById('dueDateInput');
+        const postButton = document.getElementById('postButton');
+        const updateButton = document.getElementById('updateButton');
+
+        let editingId = null;
+        let assignments = [];
+
+        // แสดง panel สำหรับแอดมิน
+        if (isAdmin) {
+            adminPanel.style.display = 'block';
+        }
+
+        // โหลดงาน
+        function loadAssignments() {
+            const saved = localStorage.getItem('assignments');
+            if (saved) {
+                assignments = JSON.parse(saved);
+                // เรียงจากใหม่ไปเก่า
+                assignments.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+                renderAssignments();
+            } else {
+                assignments = [];
+                renderAssignments();
+            }
+        }
+
+        // แสดงรายการงาน
+        function renderAssignments() {
+            if (assignments.length === 0) {
+                assignmentsList.innerHTML = '<p class="text-center text-gray-400">ไม่มีงานล่าสุด</p>';
+                return;
+            }
+
+            let html = '';
+            assignments.forEach(ass => {
+                html += `
+                    <div class="bg-gray-800 rounded-lg p-4">
+                        <div class="flex justify-between items-start">
+                            <div class="flex-1">
+                                <h3 class="text-lg font-bold mb-1">${ass.subject}</h3>
+                                <p class="text-base mb-1">${ass.description}</p>
+                                <p class="text-sm text-yellow-400 mb-1">กำหนดส่ง: ${ass.dueDate}</p>
+                                <p class="text-sm text-gray-400">ประกาศเมื่อ: ${ass.timestamp}</p>
+                            </div>
+                            ${isAdmin ? `
+                                <div class="space-x-2 ml-4">
+                                    <button onclick="editAssignment('${ass.id}')" class="bg-blue-500 hover:bg-blue-400 text-white px-3 py-1 rounded text-sm">แก้ไข</button>
+                                    <button onclick="deleteAssignment('${ass.id}')" class="bg-red-500 hover:bg-red-400 text-white px-3 py-1 rounded text-sm">ลบ</button>
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            });
+            assignmentsList.innerHTML = html;
+        }
+
+        // เพิ่มหรืออัปเดตงาน
+        function saveAssignment(isUpdate) {
+            const subject = subjectInput.value.trim();
+            const description = descriptionInput.value.trim();
+            const dueDate = dueDateInput.value.trim();
+            if (!subject || !description || !dueDate) {
+                alert('กรุณากรอกข้อมูลให้ครบ: วิชา, คำอธิบาย, วันกำหนดส่ง');
+                return;
+            }
+
+            const timestamp = new Date().toLocaleString('th-TH');
+            if (isUpdate && editingId) {
+                // อัปเดต
+                const index = assignments.findIndex(a => a.id === editingId);
+                if (index !== -1) {
+                    assignments[index] = { ...assignments[index], subject, description, dueDate, timestamp };
+                    localStorage.setItem('assignments', JSON.stringify(assignments));
+                    loadAssignments();
+                    clearForm();
+                    alert('อัปเดตงานแล้ว!');
+                }
+            } else {
+                // เพิ่มใหม่
+                const newAss = {
+                    id: Date.now().toString(),
+                    subject,
+                    description,
+                    dueDate,
+                    timestamp
+                };
+                assignments.unshift(newAss); // เพิ่มด้านบน (ใหม่สุด)
+                localStorage.setItem('assignments', JSON.stringify(assignments));
+                loadAssignments();
+                clearForm();
+                alert('เพิ่มงานแล้ว!');
+            }
+        }
+
+        // แก้ไขงาน
+        function editAssignment(id) {
+            const ass = assignments.find(a => a.id === id);
+            if (ass) {
+                editingId = id;
+                subjectInput.value = ass.subject;
+                descriptionInput.value = ass.description;
+                dueDateInput.value = ass.dueDate;
+                postButton.style.display = 'none';
+                updateButton.style.display = 'inline-block';
+                descriptionInput.focus();
+            }
+        }
+
+        // ลบงาน
+        function deleteAssignment(id) {
+            if (confirm('คุณแน่ใจหรือไม่ที่จะลบงานนี้?')) {
+                assignments = assignments.filter(a => a.id !== id);
+                localStorage.setItem('assignments', JSON.stringify(assignments));
+                loadAssignments();
+                alert('ลบงานแล้ว!');
+            }
+        }
+
+        // ล้างฟอร์ม
+        function clearForm() {
+            editingId = null;
+            subjectInput.value = '';
+            descriptionInput.value = '';
+            dueDateInput.value = '';
+            postButton.style.display = 'inline-block';
+            updateButton.style.display = 'none';
+        }
+
+        // โหลดตอนเริ่มต้น
+        loadAssignments();
+    </script>
+</body>
+</html>

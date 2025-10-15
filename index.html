@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PMTech110 - Login</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #1a1a1a, #3b0000);
+            font-family: Arial, sans-serif;
+        }
+        .login-container {
+            background: #2b0000;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+            text-align: center;
+            width: 300px;
+        }
+        h1 {
+            color: #ff3333;
+            margin-bottom: 30px;
+            font-size: 24px;
+        }
+        input, button {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: none;
+            border-radius: 5px;
+            background: #333;
+            color: #fff;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        input:focus {
+            outline: none;
+            background: #444;
+        }
+        button {
+            background: #ff3333;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background: #cc0000;
+        }
+        .error {
+            color: #ff6666;
+            font-size: 14px;
+            margin-top: 10px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <h1>ห้อง 1/10</h1>
+        <input type="text" id="code" placeholder="ใส่รหัส เช่น PM101NB1" required>
+        <button id="actionButton" onclick="handleAction()">Login</button>
+        <div id="error" class="error"></div>
+    </div>
+
+    <script>
+        const codeInput = document.getElementById('code');
+        const errorDiv = document.getElementById('error');
+        const actionButton = document.getElementById('actionButton');
+
+        // รายการรหัสบัญชีที่อนุญาต (มี 17 รหัส)
+        const allowedCodes = [
+            'PM101PIN249',
+            'PM101PIN225',
+            'PM101PIN159',
+            'PM101PIN040',
+            'PM101PIN170',
+            'PM101PIN293',
+            'PM101PIN142',
+            'PM101PIN201',
+            'PM101PIN187',
+            'PM101PIN218',
+            'PM101PIN338',
+            'PM101PIN035',
+            'PM101PIN168',
+            'PM101PIN089',
+            'PM101PIN130',
+            'PM101PIN046',
+            'PM101PIN047'
+        ];
+
+        // รหัสแอดมิน
+        const adminCodes = ['PM101PIN047'];
+
+        codeInput.addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                handleAction();
+            }
+        });
+
+        function handleAction() {
+            const code = codeInput.value.trim();
+            errorDiv.style.display = 'none';
+            errorDiv.textContent = '';
+
+            if (!code) {
+                errorDiv.style.display = 'block';
+                errorDiv.textContent = 'กรุณาใส่รหัสสิอีควาย';
+                return;
+            }
+
+            if (allowedCodes.includes(code)) {
+                // บันทึกข้อมูลผู้ใช้ปัจจุบันเพื่อใช้ในหน้า Home.html
+                localStorage.setItem('currentUserCode', code);
+                // บันทึกสถานะแอดมิน
+                localStorage.setItem('isAdmin', adminCodes.includes(code) ? 'true' : 'false');
+                window.location.href = 'Home.html';
+            } else {
+                errorDiv.style.display = 'block';
+                errorDiv.textContent = 'ไม่พบรหัสบัญชีนี้ มึงใครอะ';
+            }
+        }
+    </script>
+</body>
+</html>
